@@ -818,102 +818,137 @@ function heartBurst(n,x,y){
     }
   }catch(e){}
 }
-/* ---------- BGM：电子版《生日快乐》（WebAudio 现场合成，无音频文件） ---------- */
-var MUSIC=false, musicTimer=null, musicBus=null;
+/* ---------- 音乐：游戏环节＝八音盒环境音，领最终礼物＝《生日快乐》 ---------- */
+var MUSIC=false, MUSIC_MODE='ambient', musicTimer=null, musicBus=null;
+
+/* 共用的总线：加一点点回声，让两首都更“有空间” */
+function musicBusGet(){
+  if(musicBus) return musicBus;
+  musicBus=audioCtx.createGain();
+  musicBus.connect(audioCtx.destination);
+  var d=audioCtx.createDelay(1.0); d.delayTime.value=0.34;
+  var fb=audioCtx.createGain(); fb.gain.value=0.20;
+  var wet=audioCtx.createGain(); wet.gain.value=0.13;
+  musicBus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(audioCtx.destination);
+  return musicBus;
+}
+
+/* ---- 1) 八音盒环境音：五声音阶循环（游戏环节，保持原来的味道） ---- */
+var musicStep=0, musicScale=[523.25,587.33,659.25,783.99,880.00], musicSeq=[0,2,4,3,2,1,3,4];
+function boxNote(freq,t){
+  if(!audioCtx) return;
+  var o=audioCtx.createOscillator(), o2=audioCtx.createOscillator();
+  var g=audioCtx.createGain(), g2=audioCtx.createGain();
+  o.type='sine'; o.frequency.value=freq;
+  o2.type='triangle'; o2.frequency.value=freq*2; g2.gain.value=0.16;
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicBusGet());
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.085,t+0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+1.9);
+  o.start(t); o2.start(t); o.stop(t+2); o2.stop(t+2);
+}
+function boxTick(){
+  if(!MUSIC||MUSIC_MODE!=='ambient'||!audioCtx) return;
+  try{
+    var t=audioCtx.currentTime+0.06;
+    var idx=musicSeq[musicStep%musicSeq.length];
+    boxNote(musicScale[idx],t);
+    if(musicStep%4===0) boxNote(musicScale[idx]/4,t);
+    musicStep++;
+  }catch(e){}
+}
+
+/* ---- 2) 电子版《生日快乐》：领最终礼物时响起 ---- */
 var HB_BPM=118, HB_BEAT=60/HB_BPM;
 var HB_LEAD=[
-  /* Happy birthday to you */
   [392.00,0,0.5],[392.00,0.5,0.5],[440.00,1,1],[392.00,2,1],[523.25,3,1],[493.88,4,2],
-  /* Happy birthday to you */
   [392.00,6,0.5],[392.00,6.5,0.5],[440.00,7,1],[392.00,8,1],[587.33,9,1],[523.25,10,2],
-  /* Happy birthday dear yueyue */
   [392.00,12,0.5],[392.00,12.5,0.5],[783.99,13,1],[659.25,14,1],[523.25,15,1],[493.88,16,1],[440.00,17,2],
-  /* Happy birthday to you */
   [698.46,19,0.5],[698.46,19.5,0.5],[659.25,20,1],[523.25,21,1],[587.33,22,1],[523.25,23,2]
 ];
-/* 低音：每拍一下，八度跳，跟着和声走 */
 var HB_BASS=[];
 (function(){
   var roots=[[0,6,65.41],[6,12,98.00],[12,19,65.41],[19,25,87.31]];
   for(var r=0;r<roots.length;r++){
-    for(var b=roots[r][0];b<roots[r][1];b++){
-      HB_BASS.push([roots[r][2]*(b%2?2:1),b,0.85]);
-    }
+    for(var b=roots[r][0];b<roots[r][1];b++){ HB_BASS.push([roots[r][2]*(b%2?2:1),b,0.85]); }
   }
 })();
-/* 和弦琶音：八分音符，给电子感 */
 var HB_CHORD=[[0,6,[261.63,329.63,392.00]],[6,12,[196.00,246.94,293.66]],
               [12,19,[261.63,329.63,392.00]],[19,25,[174.61,220.00,261.63]]];
 function hbChordAt(beat){
   for(var i=0;i<HB_CHORD.length;i++){ if(beat>=HB_CHORD[i][0]&&beat<HB_CHORD[i][1]) return HB_CHORD[i][2]; }
   return HB_CHORD[0][2];
 }
-function hbBus(){
-  if(musicBus) return musicBus;
-  musicBus=audioCtx.createGain(); musicBus.gain.value=1.55;
-  musicBus.connect(audioCtx.destination);
-  /* 一点回声，做出电子合成器的空间感 */
-  var d=audioCtx.createDelay(1.0); d.delayTime.value=HB_BEAT*0.75;
-  var fb=audioCtx.createGain(); fb.gain.value=0.20;
-  var wet=audioCtx.createGain(); wet.gain.value=0.14;
-  musicBus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(audioCtx.destination);
-  return musicBus;
-}
 function hbNote(freq,t,dur,type,vol,cut){
   var o=audioCtx.createOscillator(), f=audioCtx.createBiquadFilter(), g=audioCtx.createGain();
   o.type=type; o.frequency.setValueAtTime(freq,t);
   f.type='lowpass'; f.frequency.setValueAtTime(cut||2400,t);
-  o.connect(f); f.connect(g); g.connect(hbBus());
+  o.connect(f); f.connect(g); g.connect(musicBusGet());
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(vol,t+0.014);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.start(t); o.stop(t+dur+0.03);
 }
 function hbSong(){
-  if(!MUSIC||!audioCtx) return;
+  if(!MUSIC||MUSIC_MODE!=='song'||!audioCtx) return;
   try{
     var t0=audioCtx.currentTime+0.15, beat=function(b){ return t0+b*HB_BEAT; };
     for(var i=0;i<HB_LEAD.length;i++){
       var n=HB_LEAD[i], t=beat(n[1]), d=n[2]*HB_BEAT;
-      hbNote(n[0],t,d*0.95,'square',0.055,2600);          /* 主旋律：方波，8-bit 味 */
-      hbNote(n[0]*1.004,t,d*0.95,'sawtooth',0.020,1400);   /* 微失谐锯齿，加厚度 */
+      hbNote(n[0],t,d*0.95,'square',0.055,2600);
+      hbNote(n[0]*1.004,t,d*0.95,'sawtooth',0.020,1400);
     }
     for(var j=0;j<HB_BASS.length;j++){
-      var b=HB_BASS[j];
-      hbNote(b[0],beat(b[1]),b[2]*HB_BEAT*0.95,'triangle',0.075,620);
+      var bb=HB_BASS[j];
+      hbNote(bb[0],beat(bb[1]),bb[2]*HB_BEAT*0.95,'triangle',0.075,620);
     }
     for(var k=0;k<25;k+=0.5){
       var ch=hbChordAt(k), note=ch[((k*2)|0)%3];
       hbNote(note*2,beat(k),0.22,'sine',0.020,3000);
     }
-    var loopMs=(28*HB_BEAT+0.4)*1000;
-    musicTimer=setTimeout(hbSong,loopMs);
+    musicTimer=setTimeout(hbSong,(28*HB_BEAT+0.4)*1000);
   }catch(e){}
 }
-function startMusic(){
+
+/* ---- 3) 统一开关 ---- */
+function musicLabel(on){
+  var b=document.getElementById('music');
+  if(b){ b.textContent=on?'MUSIC: ON':'MUSIC: OFF'; if(on) b.classList.remove('off'); else b.classList.add('off'); }
+}
+function musicTimerStop(){
+  if(musicTimer){ clearTimeout(musicTimer); clearInterval(musicTimer); musicTimer=null; }
+}
+function startMusic(mode){
   try{
-    if(!MUSIC){
-      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-      if(audioCtx.state==='suspended') audioCtx.resume();
-      if(musicBus) musicBus.gain.value=1.55;
-      MUSIC=true;
-      var b=document.getElementById('music');
-      if(b){b.textContent='MUSIC: ON';b.classList.remove('off');}
-      hbSong();
-    }
-  }catch(e){MUSIC=false;}
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    MUSIC_MODE=(mode==='song'||mode==='ambient')?mode:(MUSIC_MODE||'ambient');
+    MUSIC=true; musicLabel(true);
+    musicTimerStop();
+    var bus=musicBusGet();
+    bus.gain.cancelScheduledValues(audioCtx.currentTime);
+    bus.gain.setValueAtTime(MUSIC_MODE==='song'?1.55:1.10,audioCtx.currentTime);
+    if(MUSIC_MODE==='song'){ hbSong(); }
+    else { musicStep=0; boxTick(); musicTimer=setInterval(boxTick,700); }
+  }catch(e){ MUSIC=false; }
 }
 function stopMusic(){
   MUSIC=false;
-  if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}
+  musicTimerStop();
   try{ if(musicBus){ musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
     musicBus.gain.setValueAtTime(musicBus.gain.value,audioCtx.currentTime);
     musicBus.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.25); } }catch(e){}
-  var b=document.getElementById('music');
-  if(b){b.textContent='MUSIC: OFF';b.classList.add('off');}
+  musicLabel(false);
+}
+/* 切换曲目：关着就只记住想要哪首，不强行播放 */
+function switchMusic(mode){
+  if(mode!=='song'&&mode!=='ambient') return;
+  if(!MUSIC){ MUSIC_MODE=mode; return; }
+  if(MUSIC_MODE===mode && musicTimer) return;
+  startMusic(mode);
 }
 var musicBtn=document.getElementById('music');
-if(musicBtn){ musicBtn.classList.add('off'); musicBtn.onclick=function(){ if(MUSIC) stopMusic(); else startMusic(); }; }
+if(musicBtn){ musicBtn.classList.add('off'); musicBtn.onclick=function(){ if(MUSIC) stopMusic(); else startMusic(MUSIC_MODE); }; }
 
 var QUESTIONS=[
   {q:'月月的id是什么？',opts:['美少女战士水冰月','短爷动日','长孙胖月','长孙静月'],ok:[3],
@@ -1102,7 +1137,7 @@ function showTitle(){
     '</div>'+
     '<div class="cover-note">建议戴上耳机 &nbsp;·&nbsp; 全程约 5 分钟</div>'+
     (state.badges>0?'<button class="tiny" id="btnReset">重新开始</button>':'');
-  document.getElementById('btnStart').onclick=function(){sTap();startMusic();showIntro(1);};
+  document.getElementById('btnStart').onclick=function(){sTap();startMusic('ambient');showIntro(1);};
   document.getElementById('btnLetter').onclick=function(){sTap();showLetter();};
   var gs=document.getElementById('giftStage');
   if(gs) gs.onclick=function(){
@@ -1112,6 +1147,7 @@ function showTitle(){
   };
   var r=document.getElementById('btnReset');
   if(r) r.onclick=function(){resetState();showTitle();};
+  switchMusic('ambient');
 }
 
 /* ---------- 一封信 ---------- */
@@ -1482,6 +1518,7 @@ function bindRestart(){
 function showScratch(){
   var already=(state.stage==='done');
   if(!already){ state.stage='scratch'; save(); }
+  switchMusic('song');
   SCREEN.innerHTML=
     '<div id="qnum">YOUR GIFT &nbsp;·&nbsp; 为你准备的生日礼物</div>'+
     '<div id="scratchWrap">'+
