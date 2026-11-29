@@ -668,7 +668,7 @@ function unlockAvatar(){
   state.stage='reward'; save(); sUnlock(); showReward();
 }
 
-/* ---------- 关卡1奖励：头像 + 下载原图 ---------- */
+/* ---------- 关卡1奖励：头像 + 下载奖励包 ---------- */
 function showReward(){
   state.stage='reward'; save();
   SCREEN.innerHTML=
@@ -676,8 +676,8 @@ function showReward(){
     '<div id="rewardBox"><div class="rt">★ 解锁奖励 ★</div>'+
     '<img class="avatar shine" src="'+AVATAR+'" alt="月月">'+
     '<div style="font-size:15px;color:var(--cyan);font-weight:bold;">月月头像已解锁！</div></div>'+
-    '<a class="px green" id="btnDownload" href="reward/yueyue.7z" download="月月.7z">↓ 下载月月的专属奖励包（39.7 MB）</a>'+
-    '<div id="dlHint">7z 压缩包，建议连 WiFi 下载；手机若打不开需装解压 App（安卓 ZArchiver / iOS 解压专家）</div>'+
+    '<a class="px green" id="btnDownload" href="https://github.com/lxqstc/yueyue-birthday/releases/download/reward-v1/yueyue.7z">↓ 下载月月的专属奖励包（39.7 MB）</a>'+
+    '<div id="dlHint">7z 压缩包，建议连 WiFi 下载；手机若打不开需装解压 App（安卓 ZArchiver / iOS 解压专家）。<br>下不动就点<a href="reward/yueyue.7z" style="color:var(--gold);">备用地址</a>（较慢）</div>'+
     '<button class="px gold" id="btnNext">进入第二关 →</button>'+badgesHTML(state.badges);
   document.getElementById('btnNext').onclick=function(){sTap();showIntro(2);};
 }
