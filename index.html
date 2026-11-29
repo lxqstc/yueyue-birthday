@@ -1414,8 +1414,8 @@ function showPerfect(){
 }
 
 /* ---------- 重新开始（通关后可重开） ---------- */
-function restartBtnHTML(){
-  return '<button class="tiny" id="btnRestart" style="margin-top:16px;">↺ 重新开始一次</button>';
+function restartBtnHTML(label){
+  return '<button class="tiny" id="btnRestart" style="margin-top:16px;">'+(label||'↺ 重新开始一次')+'</button>';
 }
 function bindRestart(){
   var b=document.getElementById('btnRestart'); if(!b) return;
@@ -1444,8 +1444,11 @@ function showScratch(){
     '</div>'+
     '<div id="hint">'+(already?'礼物卡已经拆开了 ♥':'用手指或鼠标刮开涂层，看看是什么礼物')+'</div>'+
     (already?('<div id="finalNote">★ 截图保存卡片，当面出示找我领取礼物 ★</div>'+
-      '<div class="cover-note">生日快乐，月月 &nbsp;·&nbsp; 愿你的新一岁所有喜欢都如期而至</div>'+restartBtnHTML()):'');
-  if(already) bindRestart(); else initScratch();
+      '<div class="cover-note">生日快乐，月月 &nbsp;·&nbsp; 愿你的新一岁所有喜欢都如期而至</div>'+
+      restartBtnHTML()):
+      restartBtnHTML('↺ 不刮了，从头再来'));
+  bindRestart();
+  if(!already) initScratch();
 }
 
 function initScratch(){
