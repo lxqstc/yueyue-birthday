@@ -889,9 +889,23 @@ function showPerfect(){
   document.getElementById('btnGift').onclick=function(){sTap();showScratch();};
 }
 
+/* ---------- 重新开始（通关后可重开） ---------- */
+function restartBtnHTML(){
+  return '<button class="tiny" id="btnRestart" style="margin-top:16px;">↺ 重新开始一次</button>';
+}
+function bindRestart(){
+  var b=document.getElementById('btnRestart'); if(!b) return;
+  b.onclick=function(){
+    sTap();
+    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='再点一次确认清空进度'; return; }
+    resetState(); showTitle();
+  };
+}
+
 /* ---------- 刮刮卡 ---------- */
 function showScratch(){
-  state.stage='scratch'; save();
+  var already=(state.stage==='done');
+  if(!already){ state.stage='scratch'; save(); }
   SCREEN.innerHTML=
     '<div id="qnum">YOUR GIFT</div>'+
     '<div id="scratchWrap">'+
@@ -902,10 +916,11 @@ function showScratch(){
         '<div class="gdesc">燕云自选68皮肤一件<br>可凭截图找我领取</div>'+
         '<div class="gfoot">NO.001 · TO 月月 · 2026.11.30</div>'+
       '</div>'+
-      '<canvas id="scratchCanvas"></canvas>'+
+      (already?'':'<canvas id="scratchCanvas"></canvas>')+
     '</div>'+
-    '<div id="hint">用手指或鼠标刮开涂层，看看是什么礼物</div>';
-  initScratch();
+    '<div id="hint">'+(already?'礼物已经揭晓过了':'用手指或鼠标刮开涂层，看看是什么礼物')+'</div>'+
+    (already?('<div id="finalNote">★ 截图保存卡片，当面出示找我领取礼物 ★</div>'+restartBtnHTML()):'');
+  if(already) bindRestart(); else initScratch();
 }
 
 function initScratch(){
@@ -941,8 +956,10 @@ function initScratch(){
   }
   function finish(){
     sWin(); state.stage='done'; save();
+    var hh=document.getElementById('hint'); if(hh) hh.textContent='礼物揭晓啦，可以截图了';
     SCREEN.insertAdjacentHTML('beforeend',
-      '<div id="finalNote">★ 截图保存卡片，当面出示找我领取礼物 ★</div>');
+      '<div id="finalNote">★ 截图保存卡片，当面出示找我领取礼物 ★</div>'+restartBtnHTML());
+    bindRestart();
   }
   cv.addEventListener('mousedown',function(){drawing=true;});
   cv.addEventListener('mousemove',scratch);
